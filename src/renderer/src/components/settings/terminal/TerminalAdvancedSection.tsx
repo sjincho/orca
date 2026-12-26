@@ -1,6 +1,6 @@
 import { TerminalLimitSetting } from './session-management/TerminalLimitSetting'
 import type { SettingsHostScope } from '@/runtime/hosts/selection/settings-host-scope'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import {
   TERMINAL_DEFAULT_WORD_SEPARATOR,
@@ -22,6 +22,7 @@ import { matchesSettingsSearch } from '../search/settings-search'
 import { searchKeywords } from '../search/settings-search-keywords'
 import { getTerminalWindowsPowershellImplementationSearchEntry } from './platform/terminal-windows-search'
 import { TerminalMacKeyboardSection } from './platform/TerminalMacKeyboardSection'
+import { TerminalProgramResumeSetting } from './TerminalProgramResumeSetting'
 import { TerminalShellHistorySetting } from './TerminalShellHistorySetting'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useTranslate } from '@/i18n/use-translate'
@@ -291,11 +292,12 @@ export function TerminalAdvancedSection({
       </SearchableSetting>
 
       {hostScope && !isWebClientLocation() ? (
-        <TerminalShellHistorySetting
+        <Fragment
           key={hostScope.target.kind === 'environment' ? hostScope.target.environmentId : 'local'}
-          hostScope={hostScope}
-          settings={settings}
-        />
+        >
+          <TerminalShellHistorySetting hostScope={hostScope} settings={settings} />
+          <TerminalProgramResumeSetting hostScope={hostScope} settings={settings} />
+        </Fragment>
       ) : null}
 
       {showWindowsPowerShellImplementation &&

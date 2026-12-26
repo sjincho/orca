@@ -26579,6 +26579,15 @@
           "description": "Sync Claude Code colors across this computer, even outside Orca. Turn off to restore the previous theme. Choosing a theme in Claude Code stops syncing.",
           "claude": "claude",
           "9353305ea6": "Match Claude Code to terminal theme"
+        },
+        "programResume": {
+          "title": "Resume terminal programs",
+          "description": "After a restart or sleep, reopen programs that support the Program Resume Protocol. Orca's own agent resume comes first. Applies to new terminals.",
+          "search": {
+            "resume": "resume",
+            "restore": "restore",
+            "restart": "restart"
+          }
         }
       },
       "nativeChat": {

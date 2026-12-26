@@ -139,6 +139,7 @@ export type RuntimePtyController = {
     }
     agentSessionCreateOperationId?: string
     spawnIntent?: SpawnIntent
+    restoresProgram?: true
     signal?: AbortSignal
     refuseSleptWorktree?: boolean
     onPtySpawnCommitted?: () => void

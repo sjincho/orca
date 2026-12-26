@@ -71,6 +71,8 @@ export type OwnedMobileTerminalCreateOptions = {
   refuseSleptWorktree?: boolean
   resumesSleepingRecord?: true
   reopensPane?: true
+  /** Nothing of Orca's own resumes in this pane, so a program's OSC 7577 command may. */
+  restoresProgram?: true
   historySeed?: PtyHistorySeed
   manualStart?: Pick<TerminalCreateOptions, 'assertManualResume' | 'onPtySpawnCommitted'>
   /** See TerminalCreateOptions; a create that throws before it proves nothing spawned. */

@@ -140,7 +140,8 @@ export class OwnedMobileTerminals {
         signal: opts.signal,
         ...(opts.refuseSleptWorktree ? { refuseSleptWorktree: true } : {}),
         ...(opts.resumesSleepingRecord ? { resumesSleepingRecord: true } : {}),
-        ...(opts.reopensPane ? { reopensPane: true } : {})
+        ...(opts.reopensPane ? { reopensPane: true } : {}),
+        ...(opts.restoresProgram ? { restoresProgram: true } : {})
       })
     const terminal = await (opts.createMutation
       ? this.host.dedupeCreate(

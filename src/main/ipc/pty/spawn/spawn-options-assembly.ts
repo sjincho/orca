@@ -80,6 +80,8 @@ export type PtySpawnLaunchOptionsInput = {
   spawnIntent: PtySpawnOptions['spawnIntent']
   /** Host history is sampled before preparation; otherwise read it after OpenCode preparation. */
   historyIsolationEnabled?: boolean
+  /** Nothing of Orca's own resumes here; otherwise a program's stored command must not run. */
+  restoresProgram?: true
   headlessHost?: boolean
   getSettings?: () => GlobalSettings | undefined
   store: TrustInput['store']
@@ -206,6 +208,12 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
     ...(input.spawnIntent ? { spawnIntent: input.spawnIntent } : {}),
     ...(input.isNewSession ? { isNewSession: true } : {}),
     ...(rootLaunch ? { startupNotice: rootLaunch.notice } : {}),
+    ...(settings?.resumeTerminalPrograms !== false
+      ? {
+          programResume: input.restoresProgram ? 'restore' : 'track',
+          ...(process.platform === 'win32' ? { programResumeShell: shell } : {})
+        }
+      : {}),
     ...(args.commandDelivery !== undefined ? { commandDelivery: args.commandDelivery } : {}),
     ...(args.worktreeId !== undefined ? { worktreeId: args.worktreeId } : {}),
     ...(startupIngress ? { startupIngress } : {}),

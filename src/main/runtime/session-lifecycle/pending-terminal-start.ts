@@ -31,6 +31,8 @@ export async function startPendingTerminal(
 ): Promise<RuntimeMobileSessionCreateTerminalResult> {
   const { host, catalog, sessions, tabs, launches, resume, mobileTerminals, recovery } = deps
   const { automatic = false, targetsHost = false, sessionId, wslUserAct } = trigger
+  // Read before resolving: a refused resume can drop the row that proves Orca owned it.
+  const restoresProgram = !resume().paneOwnedResume.outranksProgramResume(worktreeId, tab, trigger)
   // Recover undelivered startup commands (#7587) or recorded agent sessions (#27147, #27777); live-session attach skips startup commands, preventing double launches.
   const { startup: resumeStartup, sleepWake } = await resume().paneOwnedResume.resolveStartup(
     worktreeId,
@@ -92,6 +94,9 @@ export async function startPendingTerminal(
           dispatched = true
         },
         onPtyCreated: paneResume.onPtyCreated,
+        ...(restoresProgram && resumeStartup === undefined
+          ? { restoresProgram: true as const }
+          : {}),
         // Only resumes from this pane's record show the window banner.
         ...(resumedRecord ? { resumesSleepingRecord: true as const } : {})
       }

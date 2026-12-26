@@ -198,6 +198,28 @@ export class PaneOwnedResume {
     return wakeResolution({ ...resume, resumeClaim }, sleep, 'resumed', reboot)
   }
 
+  /**
+   * Whether this start belongs to Orca's own resume, even one it refused. That always wins over a
+   * command the agent reported itself (OSC 7577), which must not bring back what Orca declined.
+   */
+  outranksProgramResume(
+    worktreeId: string,
+    tab: RuntimeMobileSessionTerminalTab,
+    trigger: { reboot?: object; resumeHint?: PaneResumeHint; preKillResume?: PreKillPaneResume }
+  ): boolean {
+    const { preKillResume } = trigger
+    const rows = [
+      ...this.host.getPaneRows(makePaneKey(tab.parentTabId, tab.leafId)),
+      ...(preKillResume && !('refused' in preKillResume) ? preKillResume.rows : [])
+    ]
+    return (
+      trigger.reboot !== undefined ||
+      trigger.resumeHint !== undefined ||
+      this.recordOf(worktreeId, tab) !== null ||
+      rows.some((row) => row.providerSession !== undefined)
+    )
+  }
+
   claimSleepRecord(worktreeId: string, record: SleepingAgentSessionRecord): Promise<boolean> {
     return claimSleepRecordForPane(this.host.sessionEditsOf(worktreeId), record)
   }

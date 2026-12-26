@@ -111,6 +111,8 @@ export type TerminalCreateOptions = {
   /** May start an existing pane again rather than new work in the workspace: a saved pane's
    *  restore, a lost pane's recovery, or a paired window mounting its panes. */
   reopensPane?: true
+  /** Nothing of Orca's own resumes in this pane, so a program's OSC 7577 command may. */
+  restoresProgram?: true
   /** Refuse, rather than attach, when `tabId`/`leafId` name a pane whose PTY is already live. */
   requireFreshPane?: boolean
   sessionId?: string

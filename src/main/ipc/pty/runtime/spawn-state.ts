@@ -196,6 +196,8 @@ export type RuntimePtySpawnArgs = {
   }
   agentSessionCreateOperationId?: string
   spawnIntent?: SpawnIntent
+  /** The pane may run the command its last program reported (OSC 7577). */
+  restoresProgram?: true
   signal?: AbortSignal
   refuseSleptWorktree?: boolean
   onPtySpawnCommitted?: () => void

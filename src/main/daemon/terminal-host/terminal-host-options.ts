@@ -28,6 +28,8 @@ export type TerminalHostOptions = {
     isCanceled?: () => boolean
     cancelSignal?: AbortSignal
   }) => SubprocessHandle | Promise<SubprocessHandle>
+  /** Where program resume records live; absent, panes take no part in it. */
+  programResumeDir?: string
   // Login-session death detection needs exits even when no viewer is attached.
   onSessionReaped?: (sessionId: string) => void
   /** A watched foreground agent's process exited; the session itself lives on. */

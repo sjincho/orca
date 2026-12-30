@@ -22,6 +22,7 @@ import type {
 import { setXtermFastPath } from '../emulation/xterm-fast-path-switch'
 import type { TerminalHost } from '../terminal-host/terminal-host'
 import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
+import { isProgramResumeMode, isProgramResumeShell } from '#shared/terminal/pty/program-resume-mode'
 import { isSpawnIntent } from '#shared/terminal/pty/admission/spawn-admission-contract'
 import { parsePtyStartupIngressIntent } from '#shared/terminal/pty/ingress/pty-startup-ingress-intent'
 import {
@@ -132,6 +133,12 @@ export class DaemonTerminalAdmission {
         command: payload.command,
         ...(typeof payload.startupNotice === 'string'
           ? { startupNotice: payload.startupNotice }
+          : {}),
+        ...(isProgramResumeMode(payload.programResume)
+          ? { programResume: payload.programResume }
+          : {}),
+        ...(isProgramResumeShell(payload.programResumeShell)
+          ? { programResumeShell: payload.programResumeShell }
           : {}),
         startupCommandDelivery: payload.startupCommandDelivery,
         ...(attachOnly ? { attachOnly: true } : {}),

@@ -190,6 +190,10 @@ export function adoptHandoverSessionRecord(params: {
     if (pty.cell) {
       rememberPtyCellSize(handle, pty.cell)
     }
+    const programResume = record.programResume
+      ? access.programResume.adopt(record.sessionId, record.programResume)
+      : undefined
+    programResume?.start(rustLive?.pid ?? pty.pid)
     const baseOpts: SessionOptions = {
       sessionId: record.sessionId,
       shellMarkHistoryUnknown: true,
@@ -213,6 +217,7 @@ export function adoptHandoverSessionRecord(params: {
         startupAgentRecognition: null
       }),
       shellReadySupported: false,
+      ...(programResume ? { onRawOutput: (data: string) => programResume.observe(data) } : {}),
       scrollback,
       reportReadinessEvent: access.reportReadinessEvent,
       onExit: adoptedSessionExitHandler(access, record.sessionId)

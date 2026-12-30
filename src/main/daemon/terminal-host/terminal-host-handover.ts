@@ -12,6 +12,7 @@ import {
 import type { RustPtyHostEndpoint } from '../../pty/rust-pty-host/rust-pty-host-endpoint'
 import type { HandoverSessionRecord } from '../sessions/session-handover-state'
 import { resolveDaemonSessionScrollbackRows } from '../sessions/daemon-session-scrollback-window'
+import type { ProgramResumeHost } from '../program-resume/program-resume-host'
 import type { Session } from '../sessions/session'
 import {
   assignProcessToHostKillOnCloseJob,
@@ -43,6 +44,7 @@ export type TerminalHostHandoverAccess = {
   isAutomaticSession?: (sessionId: string) => boolean
   onAdoptedSessionsAdded?: (sessions: readonly { sessionId: string; automatic: boolean }[]) => void
   onAdoptedSessionExit: (sessionId: string) => void
+  programResume: ProgramResumeHost
   reportReadinessEvent?: (event: string, details: Record<string, unknown>) => void
 }
 
@@ -110,7 +112,17 @@ export async function exportTerminalHostHandover(
       .filter((s) => access.isAutomaticSession?.(s.sessionId) === true)
       .map((s) => s.sessionId)
   }
-  const bundlePath = await writeHandoverBundle(bundleDir, header, liveSessions)
+  const bundlePath = await writeHandoverBundle(
+    bundleDir,
+    header,
+    liveSessions.map((session) => ({
+      exportHandoverRecord: async () => {
+        const record = await session.exportHandoverRecord()
+        const programResume = access.programResume.exportState(session.sessionId)
+        return record && programResume ? { ...record, programResume } : record
+      }
+    }))
+  )
   if (!bundlePath) {
     await rustClient.abortHandover()
     return { ok: false, reason: 'session_export_incomplete' }
@@ -143,6 +155,7 @@ export function detachTerminalHostSessionsForHandover(access: TerminalHostHandov
     session.detachForHandover()
   }
   access.sessions.clear()
+  access.programResume.dispose()
 }
 
 export async function importTerminalHostHandover(

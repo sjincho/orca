@@ -30,6 +30,7 @@ import { FIGTERM_SESSION_ENV_KEYS } from '../../pty/shell-startup/figterm-sessio
 import { REMOTE_VIEWER_CLIPBOARD_ENV } from '../../../shared/clipboard/remote-viewer-clipboard-env'
 import { ORCAD_SERVER_LAUNCH_ENV_KEYS } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { stripInheritedAgentSessionEnv } from '../../../shared/agent-launch/startup/parent-agent-session-env'
+import { PROGRAM_RESUME_TOKEN_ENV } from '#shared/terminal/pty/program-resume-mode'
 import { promoteAgentTeamsShimPath } from '../../pty/environment/agent-teams-shim-path'
 
 const PANE_IDENTITY_ENV_KEYS = [
@@ -42,6 +43,7 @@ const PANE_IDENTITY_ENV_KEYS = [
   // Not identity but equally per-spawn: an inherited copy names another launch's CLI.
   'ORCA_WSL_CLI_DIR',
   'JCODE_RUNTIME_DIR',
+  PROGRAM_RESUME_TOKEN_ENV,
   ...FIGTERM_SESSION_ENV_KEYS,
   // Per-viewer: an Orca started from a remote viewer's pane must not mark its own local panes.
   REMOTE_VIEWER_CLIPBOARD_ENV,

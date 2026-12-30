@@ -24,6 +24,7 @@ import {
   type InternalCreateOrAttachOptions
 } from './terminal-host-agent-session-claim'
 
+import { ProgramResumeHost } from '../program-resume/program-resume-host'
 import { TerminalHostAgentSessionGenerations } from './terminal-host-agent-session-generations'
 import { resolveTerminalHostSessionCwd } from './terminal-host-session-cwd'
 import { TerminalHostTombstones } from './terminal-host-tombstones'
@@ -71,6 +72,7 @@ export class TerminalHost {
   private onSessionReaped: TerminalHostOptions['onSessionReaped']
   private reportReadinessEvent: TerminalHostOptions['reportReadinessEvent']
   private onFinalCheckpoint: TerminalHostOptions['onFinalCheckpoint']
+  readonly programResume: ProgramResumeHost
   private creationFenced = false
   private readonly disposeSessions = createRetryableTerminalHostDisposal(() => ({
     pendingCreations: this.pendingCreations,
@@ -98,6 +100,7 @@ export class TerminalHost {
 
   constructor(opts: TerminalHostOptions) {
     this.spawnOptions = opts
+    this.programResume = new ProgramResumeHost(opts.programResumeDir)
     this.onSessionReaped = opts.onSessionReaped
     this.reportReadinessEvent = opts.reportReadinessEvent
     this.onFinalCheckpoint = opts.onFinalCheckpoint
@@ -136,6 +139,7 @@ export class TerminalHost {
               assertCreateAllowed: () => this.assertCreateOrAttachAllowed(options),
               sessionTeardown: this.sessionTeardown,
               killedTombstones: this.killedTombstones,
+              programResume: this.programResume,
               spawnSubprocess: this.spawnOptions.spawnSubprocess,
               spawnGate: this.spawnOptions.spawnGate,
               onDeadSessionRemoved: (sessionId) => this.agentSessionGenerations.forget(sessionId),
@@ -158,6 +162,7 @@ export class TerminalHost {
       this.retiredIncarnations,
       this.reportReadinessEvent
     )
+    this.programResume.onSessionExit(sessionId, this.sessions.get(sessionId)?.exitCause)
     this.agentSessionOwners.release(sessionId, generation)
     this.agentSessionGenerations.forget(sessionId, generation)
     this.reapSession(sessionId)
@@ -240,13 +245,9 @@ export class TerminalHost {
   }
 
   // An exited session has no program left to tell.
-  reportFocusLost(sessionId: string): void {
-    this.sessions.get(sessionId)?.reportFocusLost()
-  }
+  reportFocusLost = (sessionId: string): void => this.sessions.get(sessionId)?.reportFocusLost()
 
-  requestRepaint(sessionId: string): void {
-    this.sessions.get(sessionId)?.requestRepaint()
-  }
+  requestRepaint = (sessionId: string): void => this.sessions.get(sessionId)?.requestRepaint()
 
   async getCwd(sessionId: string): Promise<string | null> {
     return await resolveTerminalHostSessionCwd(
@@ -344,12 +345,15 @@ export class TerminalHost {
         this.spawnOptions.spawnGate?.onSessionExit(id)
         this.handleSessionExit(id, undefined)
       },
+      programResume: this.programResume,
       reportReadinessEvent: this.reportReadinessEvent
     }
   }
 
   dispose(): Promise<void> {
     this.creationFenced = true
+    // First: the programs this stops were running, so their records must survive it.
+    this.programResume.dispose()
     this.foregroundExitWatches.dispose()
     return this.disposeSessions()
   }

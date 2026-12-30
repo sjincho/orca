@@ -21,6 +21,7 @@ export async function handleDaemonTerminalKill(
   deps.attachments.clearInput(sessionId)
   const attribution = { sessionId, immediate: immediate === true, clientId }
   try {
+    deps.host.programResume[payload.keepProgramResume === true ? 'keep' : 'discard'](sessionId)
     await deps.host.kill(sessionId, { immediate })
   } catch (error) {
     if (!(canceledPendingSpawn && error instanceof SessionNotFoundError)) {

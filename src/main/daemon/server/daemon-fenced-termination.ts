@@ -117,5 +117,9 @@ export async function handleDaemonFencedTermination(
   if (!idleShellPids) {
     clearPendingInput()
   }
-  return termination.completion
+  const result = await termination.completion
+  if (result.outcome === 'ended') {
+    deps.host.programResume.discard(payload.sessionId)
+  }
+  return result
 }

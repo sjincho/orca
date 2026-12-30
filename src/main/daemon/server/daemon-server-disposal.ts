@@ -81,6 +81,7 @@ export function buildDaemonHandoverContext(
         onAdoptedSessionsAdded: access.onAdoptedSessionsAdded,
         onAdoptedSessionExit: access.onAdoptedSessionExit,
         reportReadinessEvent: access.reportReadinessEvent,
+        programResume: access.programResume,
         ledgerDir: deps.launchEndpoint.hostTerminalLedgerDir
       }
     },

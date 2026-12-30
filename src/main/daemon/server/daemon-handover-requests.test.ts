@@ -80,7 +80,7 @@ async function exporting(importFirst = false, bundlePath = 'bundle') {
   const ctx = handoverFixture<DaemonHandoverContext>({
     tokenPath: () => 'token',
     log: createNoopDaemonFileLog,
-    hostHandover: () => ({ sessions }),
+    hostHandover: () => ({ sessions, programResume: { dispose: () => {} } }),
     stopHostTerminals: () => {},
     relays: () => ({ idle: () => idle }),
     lifecycle: () => lifecycle,

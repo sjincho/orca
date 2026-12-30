@@ -1,5 +1,9 @@
 import type { InputAck, InputReply, NumberedInput } from '#shared/terminal/input/numbered-input'
 import type { PtyCellSize } from '../../../shared/terminal/pty/pty-cell-size'
+import type {
+  ProgramResumeMode,
+  ProgramResumeShell
+} from '#shared/terminal/pty/program-resume-mode'
 import type { DaemonLaunchNoteChange } from '../../daemon/protocol/daemon-launch-note-protocol'
 import type {
   PtyFencedTerminationRequest,
@@ -77,6 +81,9 @@ export type PtySpawnOptions = {
   command?: string
   /** Pane text shown before a fresh startup command, written by the host that spawns its shell. */
   startupNotice?: string
+  /** Program Resume Protocol part of this start; only the terminal daemon acts on it. */
+  programResume?: ProgramResumeMode
+  programResumeShell?: ProgramResumeShell
   commandDelivery?: 'renderer' | 'provider'
   startupCommandDelivery?: StartupCommandDelivery
   /** Minimal allowlisted launch ownership preserved by daemon reattach. */

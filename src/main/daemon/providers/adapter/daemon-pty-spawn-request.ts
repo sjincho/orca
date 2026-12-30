@@ -120,6 +120,10 @@ export class DaemonPtySpawnRequest {
         envToDelete: opts.envToDelete,
         command: context.attachOnly ? undefined : opts.command,
         ...(!context.attachOnly && opts.startupNotice ? { startupNotice: opts.startupNotice } : {}),
+        ...(!context.attachOnly && opts.programResume ? { programResume: opts.programResume } : {}),
+        ...(!context.attachOnly && opts.programResumeShell
+          ? { programResumeShell: opts.programResumeShell }
+          : {}),
         startupCommandDelivery: context.attachOnly ? undefined : opts.startupCommandDelivery,
         launchAgent: context.attachOnly ? undefined : opts.launchAgent,
         ...(context.attachOnly && !context.emulateLegacyAttachOnly ? { attachOnly: true } : {}),

@@ -1,4 +1,8 @@
 import type { NumberedInput } from '#shared/terminal/input/numbered-input'
+import type {
+  ProgramResumeMode,
+  ProgramResumeShell
+} from '#shared/terminal/pty/program-resume-mode'
 import type { PtyCellSize } from '../../../shared/terminal/pty/pty-cell-size'
 import type { HostedProviderRequest } from './daemon-provider-process-protocol'
 import type { ProviderRelayRequest } from './daemon-provider-relay-protocol'
@@ -79,6 +83,10 @@ export type CreateOrAttachRequest = {
     startupIngress?: PtyStartupIngressIntent
     /** Optional; an old daemon ignores it and an old client omits it (legacy pacing). */
     spawnIntent?: SpawnIntent
+    /** Optional; an old daemon ignores it and an old client omits it (no program resume). */
+    programResume?: ProgramResumeMode
+    /** Windows only: how to type the command. Without it nothing resumes there. */
+    programResumeShell?: ProgramResumeShell
     agentSessionEnsure?: {
       claim: AgentSessionExecutionClaim
       surface: AgentSessionSurfaceBinding
@@ -148,6 +156,8 @@ export type KillRequest = {
   payload: {
     sessionId: string
     immediate?: boolean
+    /** The pane sleeps rather than closes, so its program resume record stays. */
+    keepProgramResume?: true
     expectedIncarnationId?: string
     requireNoAgentOwner?: boolean
     requireUnattached?: boolean

@@ -86,6 +86,8 @@ export class Session extends SessionProcessInspection {
     try {
       shellReady = createSessionShellReady(opts, this.output, this)
       this.shellReady = shellReady
+      // Not `opts`: this callback lives as long as the session, and opts holds the history seed.
+      const { onRawOutput } = opts
       this.subprocess.onData((data) => {
         this.noteOutput()
         // Only the startup command has been written. Under a login wrapper the shell names its own PID.
@@ -97,6 +99,7 @@ export class Session extends SessionProcessInspection {
           )
         }
         this.wslShellExit?.observe(data)
+        onRawOutput?.(data)
         if (!this._disposed) {
           this.shellReady.ingestSubprocessData(data)
         }

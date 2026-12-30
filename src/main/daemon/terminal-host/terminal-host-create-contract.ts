@@ -1,3 +1,7 @@
+import type {
+  ProgramResumeMode,
+  ProgramResumeShell
+} from '#shared/terminal/pty/program-resume-mode'
 import type { PtyCellSize } from '../../../shared/terminal/pty/pty-cell-size'
 import type { DaemonLaunchNote } from '../protocol/daemon-launch-note-protocol'
 import type { StartupCommandDelivery } from '../../../shared/agent-launch/startup/codex-startup-delivery'
@@ -23,6 +27,8 @@ export type CreateOrAttachOptions = {
   envToDelete?: string[]
   command?: string
   startupNotice?: string
+  programResume?: ProgramResumeMode
+  programResumeShell?: ProgramResumeShell
   startupCommandDelivery?: StartupCommandDelivery
   launchAgent?: TuiAgent
   /** Missing ownership is not permission to create during stable-pane adoption. */

@@ -5,6 +5,7 @@ import { resolveSafePtyDefaultCwd } from '../working-directory/default-cwd'
 import { FIGTERM_SESSION_ENV_KEYS } from '../../pty/shell-startup/figterm-session-env'
 import { REMOTE_VIEWER_CLIPBOARD_ENV } from '#shared/clipboard/remote-viewer-clipboard-env'
 import { ORCAD_SERVER_LAUNCH_ENV_KEYS } from '#shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { PROGRAM_RESUME_TOKEN_ENV } from '#shared/terminal/pty/program-resume-mode'
 import { isLocalCounterPtyId } from '#shared/terminal/pty/lifecycle/pty-session-id-format'
 
 const PANE_IDENTITY_ENV_KEYS = [
@@ -15,6 +16,7 @@ const PANE_IDENTITY_ENV_KEYS = [
   'ORCA_CUSTOM_CLI_AGENT_ID',
   'ORCA_CUSTOM_CLAUDE_OWN_LOGIN',
   'JCODE_RUNTIME_DIR',
+  PROGRAM_RESUME_TOKEN_ENV,
   ...FIGTERM_SESSION_ENV_KEYS,
   // Per-viewer: an Orca started from a remote viewer's pane must not mark its own local panes.
   REMOTE_VIEWER_CLIPBOARD_ENV,

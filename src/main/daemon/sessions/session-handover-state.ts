@@ -1,3 +1,4 @@
+import type { ProgramResumePaneState } from '../program-resume/program-resume-pane'
 import type { PtyCellSize } from '../../../shared/terminal/pty/pty-cell-size'
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
 import type { PtyOwnerBackend } from '../../../shared/terminal/pty/lifecycle/pty-owner-backend'
@@ -69,6 +70,8 @@ export type HandoverSessionRecord = {
   cols: number
   rows: number
   output: OutputPlaneHandoverState
+  /** The running programs hold this token, so the next owner must keep accepting it. */
+  programResume?: ProgramResumePaneState
   rustPty: HandoverRustPtyRecord
 }
 

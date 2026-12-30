@@ -189,7 +189,11 @@ export class DaemonPtySessionShutdown {
     try {
       await this.parts.client.request(
         'kill',
-        { sessionId: id, immediate: opts.immediate ?? false },
+        {
+          sessionId: id,
+          immediate: opts.immediate ?? false,
+          ...(opts.keepHistory ? { keepProgramResume: true } : {})
+        },
         remainingDaemonRequestTimeoutMs(opts.deadlineMs)
       )
     } catch (error) {

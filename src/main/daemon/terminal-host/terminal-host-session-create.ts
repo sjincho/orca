@@ -3,6 +3,7 @@ import { settleUnpublishedTerminalSpawnLease } from './terminal-creation-work'
 import { spawnAndPublishSession } from './terminal-host-session-publish'
 import { getDaemonSessionResultMetadata } from '../protocol/daemon-create-or-attach-result'
 import { assertCreatePtySizeWithinBounds, normalizePtySize } from '../protocol/daemon-pty-size'
+import type { ProgramResumeHost } from '../program-resume/program-resume-host'
 import type { Session } from '../sessions/session'
 import type { InternalCreateOrAttachOptions } from './terminal-host-agent-session-claim'
 import type { CreateOrAttachResult } from './terminal-host-create-contract'
@@ -22,6 +23,7 @@ export type TerminalHostSessionCreateDependencies = {
   assertCreateAllowed: () => void
   sessionTeardown: TerminalSessionTeardown
   killedTombstones: TerminalHostTombstones
+  programResume: ProgramResumeHost
   spawnSubprocess: TerminalHostOptions['spawnSubprocess']
   spawnGate: TerminalSpawnGate | undefined
   onDeadSessionRemoved: (sessionId: string) => void
@@ -125,12 +127,22 @@ export async function createOrAttachTerminalSession(
       // Pacing can outlast shutdown or cancellation; recheck before spawning.
       deps.assertCreateAllowed()
     }
+    const programResume = await deps.programResume.beginStart(opts)
+    let spawned = false
     const result = await spawnAndPublishSession(
-      opts,
+      programResume.opts,
       deps,
-      { size, wslDistro },
-      (publishedId, isAlive) => lease?.commit(publishedId, isAlive)
-    )
+      { size, wslDistro, programResume: programResume.pane },
+      (publishedId, isAlive) => {
+        spawned = true
+        lease?.commit(publishedId, isAlive)
+      }
+    ).catch((error: unknown) => {
+      if (!spawned) {
+        programResume.undo()
+      }
+      throw error
+    })
     published = true
     return result
   } finally {

@@ -12,6 +12,7 @@ import {
 import { resolvePtyOwnerBackend } from '#shared/terminal/pty/lifecycle/pty-owner-backend'
 import { getDaemonSessionResultMetadata } from '../protocol/daemon-create-or-attach-result'
 import { extractUncShareHost } from '#shared/file-access/unc-host'
+import type { ProgramResumePane } from '../program-resume/program-resume-pane'
 import { Session } from '../sessions/session'
 import {
   observeReturnedTerminalProcess,
@@ -43,10 +44,14 @@ import type { TerminalHostSessionCreateDependencies } from './terminal-host-sess
 export async function spawnAndPublishSession(
   opts: InternalCreateOrAttachOptions,
   deps: TerminalHostSessionCreateDependencies,
-  ctx: { size: { cols: number; rows: number }; wslDistro: string | undefined },
+  ctx: {
+    size: { cols: number; rows: number }
+    wslDistro: string | undefined
+    programResume?: ProgramResumePane
+  },
   onPublished: (sessionId: string, isAlive: boolean) => void
 ): Promise<CreateOrAttachResult> {
-  const { size, wslDistro } = ctx
+  const { size, wslDistro, programResume } = ctx
   // Only macOS needs the TCC probe; other hosts must not pin extra filesystem workers.
   const cwdReadableByDaemon =
     process.platform === 'darwin' && opts.cwd && !wslDistro
@@ -117,6 +122,7 @@ export async function spawnAndPublishSession(
   let recordRoot = (root: WslGuestRoot): void => {
     heldRoot = root
   }
+  programResume?.start(subprocess.pid)
   const session = new Session({
     sessionId: opts.sessionId,
     cols: size.cols,
@@ -130,6 +136,7 @@ export async function spawnAndPublishSession(
       wslDistro
     }),
     shellReadySupported,
+    ...(programResume ? { onRawOutput: (data) => programResume.observe(data) } : {}),
     scrollback: resolveDaemonSessionScrollbackRows(),
     historySeedChunks: opts.historySeedChunks,
     historySeedAfterContent: opts.historySeedAfterContent,

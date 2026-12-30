@@ -18,6 +18,8 @@ export type SessionOptions = {
   terminalHandle?: string
   launchAgent?: TuiAgent
   subprocess: SubprocessHandle
+  /** Every chunk as the PTY wrote it, before any filtering. */
+  onRawOutput?: (data: string) => void
   shellReadySupported: boolean
   shellReadyTimeoutMs?: number
   /** Use the daemon file log: detached stdio is ignored. */

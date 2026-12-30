@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Socket } from 'node:net'
+import { dirname, join } from 'node:path'
 import { DaemonAbandonedProfileWatch } from './daemon-abandoned-profile-watch'
 import { DaemonClientConnections } from './daemon-client-connections'
 import { createDaemonSessionStreams } from './daemon-session-streams'
@@ -83,6 +84,7 @@ export class DaemonServer {
     this.host = new TerminalHost({
       spawnSubprocess: options.spawnSubprocess,
       spawnGate: this.automaticWork.gate,
+      programResumeDir: join(dirname(options.tokenPath), 'program-resume'),
       reportReadinessEvent: (event, details) => this.log.log(event, details),
       onSessionReaped: (sessionId) => {
         this.attachments.release(sessionId)
@@ -173,9 +175,7 @@ export class DaemonServer {
       onControlRequest: (socket, clientId, request) => {
         // Unhandled request rejections are fatal to the daemon.
         this.handleRequest(socket, clientId, request).catch((error: unknown) => {
-          this.log.log('client-request-failed', {
-            error: errorMessage(error)
-          })
+          this.log.log('client-request-failed', { error: errorMessage(error) })
         })
       },
       onControlReplaced: (clientId) => clearClient(clientId, true, false),

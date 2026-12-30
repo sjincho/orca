@@ -413,6 +413,7 @@
 1 src/main/daemon/process-scopes/daemon-rttime-limit.ts
 2 src/main/daemon/process-scopes/terminal-scopes-runtime.ts
 2 src/main/daemon/process-scopes/terminal-scopes.ts
+1 src/main/daemon/program-resume/program-resume-owner.ts # the windows-process-tree loader: one cached readFileSync per process (relay addon check), in the daemon
 1 src/main/daemon/provider-relay/lazy-relay-daemon-host.ts # one-shot lazy relay daemon launch when primary PTY host is Rust
 3 src/main/daemon/provider-relay/provider-relay-windows-jobs.ts # the windows-process-tree loader: one cached readFileSync per process (relay addon check), in the daemon
 1 src/main/daemon/providers/adapter/daemon-pty-adapter.ts # moved from daemon-pty-runtime-state.ts

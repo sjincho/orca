@@ -26,7 +26,7 @@ export async function resolveProcessCwd(pid: number): Promise<string> {
     return existing
   }
   // Cache within the shared promise so all waiters observe the same write.
-  const promise = doResolve(pid).then((value) => {
+  const promise = readProcessCwd(pid).then((value) => {
     rememberResult(pid, value, Date.now())
     inflight.delete(pid)
     return value
@@ -55,7 +55,8 @@ function rememberResult(pid: number, value: string, now: number): void {
   }
 }
 
-async function doResolve(pid: number): Promise<string> {
+/** Uncached: for a caller that acts on where the process is right now. */
+export async function readProcessCwd(pid: number): Promise<string> {
   // Try readlink directly; a prior existence check adds an exit race without preventing read failure.
   try {
     return await readlink(`/proc/${pid}/cwd`)

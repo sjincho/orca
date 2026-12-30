@@ -1,7 +1,18 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import {
+  chooseProgramResumeRecord,
+  ProgramResumeHost,
+  quotedWindowsCommand,
+  typedCommand
+} from './program-resume-host'
 import { parseProgramResumeReport } from './program-resume-report'
 import { createProgramResumeScanner } from './program-resume-scanner'
+import { ProgramResumeStore } from './program-resume-store'
 
 // Token, time and macs are the test vectors published with the Program Resume Protocol.
 const TOKEN = 'dummy-token-replace-me'
@@ -78,4 +89,141 @@ it('finds a report however the PTY split it, and never one that was cut short', 
   expect(scan(`\x1b]7577;${'x'.repeat(8193)}\x07`)).toEqual([])
   expect(scan(`\x1b]7577;${'x'.repeat(9000)}`)).toEqual([])
   expect(scan(`${'x'.repeat(9000)}\x07${frame}`)).toEqual(['a=1'])
+})
+
+it('prefers an ancestor over its descendant, then the latest report', () => {
+  const record = (pid: number, ancestors: number[]) => ({
+    pid,
+    ancestors,
+    argv: [`p${pid}`],
+    cwdRequired: false
+  })
+  expect(chooseProgramResumeRecord([record(10, [1]), record(11, [10, 1])])?.pid).toBe(10)
+  expect(chooseProgramResumeRecord([record(10, [1]), record(12, [1])])?.pid).toBe(12)
+})
+
+it('types a command only when every shell reads it as plain words', () => {
+  const type = (...argv: string[]) =>
+    typedCommand({ pid: 1, ancestors: [], argv, cwdRequired: false }, 'linux')
+  expect(type('agent', '--resume', '405274a2-07ba')).toBe('agent --resume 405274a2-07ba')
+  expect(type('/usr/bin/nvim', '-S', '--x=/a/b.vim')).toBe('/usr/bin/nvim -S --x=/a/b.vim')
+  for (const arg of [
+    '',
+    'a b',
+    "it's",
+    '$(id)',
+    '`id`',
+    'a;b',
+    '*',
+    '~',
+    '=ls',
+    '!!',
+    '#x',
+    '\\',
+    '한글'
+  ]) {
+    expect(type('ls', arg)).toBeUndefined()
+  }
+  expect(type('A=1', 'ls')).toBeUndefined()
+
+  const win = (...argv: string[]) =>
+    typedCommand({ pid: 1, ancestors: [], argv, cwdRequired: false }, 'win32')
+  expect(win('pi', '--resume', '405274a2-07ba')).toBe('pi --resume 405274a2-07ba')
+  expect(win('C:/tools/pi.cmd', '-S', 'C:/a/b.vim')).toBe('C:/tools/pi.cmd -S C:/a/b.vim')
+  // PowerShell arrays, splatting and flag splitting, cmd variables, bash escapes.
+  for (const arg of ['a,b', '@x', '-a.b', '--x=1', '--', '%PATH%', 'C:\\a', '^&', '!x']) {
+    expect(win('pi', arg)).toBeUndefined()
+  }
+})
+
+// Each line was run in cmd, Windows PowerShell 5.1 and Git Bash, which handed node exactly these args.
+it('quotes a Windows command for the pane shell, or refuses what PowerShell 5.1 mangles', () => {
+  const quote = (shell: 'posix' | 'powershell' | 'cmd' | undefined, ...args: string[]) =>
+    quotedWindowsCommand(
+      { pid: 1, ancestors: [], argv: ['C:\\t\\node.exe', ...args], cwdRequired: false },
+      shell
+    )
+  expect(quote('powershell', 'two words', "it's")).toBe("& 'C:\\t\\node.exe' 'two words' 'it''s'")
+  expect(quote('cmd', 'a"b', '%PATH%', '')).toBe('"C:\\t\\node.exe" "a""b" ^%"PATH"^% ""')
+  expect(quote('posix', '$(id)')).toBe("'C:/t/node.exe' '$(id)'")
+  for (const arg of ['', 'a"b', 'C:\\a b\\', 'x&y', 'a|b', '%PATH%']) {
+    expect(quote('powershell', arg)).toBeUndefined()
+  }
+  expect(quote(undefined, 'x')).toBeUndefined()
+})
+
+describe('stored commands', () => {
+  let dir: string
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "orca program'resume-"))
+  })
+  afterEach(() => rmSync(dir, { recursive: true, force: true }))
+
+  it.skipIf(process.platform === 'win32')(
+    'hands every argument to the program unchanged, never to a shell',
+    async () => {
+      const args = [
+        '',
+        ' a  b ',
+        "it's",
+        '$(touch pwned)',
+        '`id`; echo x',
+        '\\n\\',
+        '*',
+        '한글',
+        ''
+      ]
+      const store = new ProgramResumeStore(dir)
+      const line = await store.stageCommand('repo::/w@@1', {
+        pid: 1,
+        ancestors: [],
+        argv: [
+          process.execPath,
+          '-e',
+          'console.log(JSON.stringify(process.argv.slice(1)))',
+          '--',
+          ...args
+        ],
+        cwd: dir,
+        cwdRequired: true
+      })
+      const output = execFileSync('/bin/sh', ['-c', line], { cwd: '/', encoding: 'utf8' })
+      expect(JSON.parse(output)).toEqual(args)
+      expect(readdirSync(dir)).toEqual(['run.sh'])
+    }
+  )
+
+  it.skipIf(process.platform === 'win32')(
+    'hides records from other users and never runs one stored by another user',
+    async () => {
+      const store = new ProgramResumeStore(dir)
+      store.write('pane', [{ pid: 1, ancestors: [], argv: ['ls'], cwdRequired: false }])
+      expect(await store.read('pane')).toHaveLength(1)
+      const file = join(dir, readdirSync(dir)[0])
+      expect(statSync(file).mode & 0o777).toBe(0o600)
+      expect(statSync(dir).mode & 0o777).toBe(0o700)
+      writeFileSync(file, readFileSync(file, 'utf8').replace(/"uid":\d+/, '"uid":4294967294'))
+      expect(await store.read('pane')).toEqual([])
+    }
+  )
+
+  it('starts a plain shell when the folder the program named is gone or is now a file', async () => {
+    const folder = join(dir, 'folder')
+    writeFileSync(folder, '')
+    for (const cwd of [folder, join(dir, 'gone')]) {
+      const records = [{ pid: 1, ancestors: [], argv: ['ls'], cwd, cwdRequired: true }]
+      const store = new ProgramResumeStore(dir)
+      store.write(cwd, records)
+      expect(await store.read(cwd)).toEqual(records)
+      const { opts } = await new ProgramResumeHost(dir).beginStart({
+        sessionId: cwd,
+        programResume: 'restore'
+      })
+      expect(opts).toEqual({
+        sessionId: cwd,
+        programResume: 'restore',
+        env: { OSC7577_TOKEN: expect.stringMatching(/^[\w-]{32}$/) }
+      })
+    }
+  })
 })
